@@ -1,0 +1,74 @@
+global:
+  domain: stroika.local
+  storageClass: default
+
+frontend:
+  replicaCount: 2
+  image:
+    repository: stroika/frontend
+    tag: v2.0
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      memory: 128Mi
+      cpu: 100m
+    limits:
+      memory: 256Mi
+      cpu: 200m
+  apiUrl: ""
+
+backend:
+  replicaCount: 2
+  image:
+    repository: stroika/backend
+    tag: v2.0
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 250m
+    limits:
+      memory: 512Mi
+      cpu: 500m
+  uploads:
+    size: 50Gi
+
+postgres:
+  enabled: true
+  image:
+    repository: postgres
+    tag: 15-alpine
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 250m
+    limits:
+      memory: 512Mi
+      cpu: 500m
+  storage:
+    size: 10Gi
+
+secrets:
+  dbPassword: stroika_password
+  jwtSecret: stroika_jwt_secret_v2_production_key
+  adminPassword: admin123
+
+config:
+  adminUsername: admin
+  dbName: stroika_db
+  dbUser: stroika_user
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations: {}
+  tls:
+    enabled: false
+    secretName: stroika-tls
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPU: 80
+

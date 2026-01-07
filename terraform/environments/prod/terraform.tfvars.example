@@ -1,0 +1,17 @@
+project_name        = "stroika"
+environment         = "prod"
+aws_region          = "eu-central-1"
+instance_type       = "t2.small"
+ssh_public_key_path = "~/.ssh/stroika-prod.pub"
+root_volume_size    = 50
+swap_size_gb        = 4
+create_elastic_ip   = true
+create_iam_role     = true
+
+# ОБЯЗАТЕЛЬНО укажите ваш IP (curl ifconfig.me)
+allowed_ssh_cidrs = ["YOUR.IP.HERE/32"]
+allowed_app_cidrs = ["0.0.0.0/0"]
+
+tags = {
+  Owner = "prod-team"
+}

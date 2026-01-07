@@ -1,0 +1,98 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    container_name: stroika-postgres-v2
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stroika_db
+      POSTGRES_USER: stroika_user
+      POSTGRES_PASSWORD: stroika_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes:
+      - postgres_data_v2:/var/lib/postgresql/data
+      - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - stroika-network-v2
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stroika_user -d stroika_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Backend Service (New v2.0)
+  backend:
+    container_name: stroika-backend-v2
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 8000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: stroika_db
+      DB_USER: stroika_user
+      DB_PASSWORD: stroika_password
+      JWT_SECRET: stroika_jwt_secret_v2_development_key
+      DEFAULT_ADMIN_USERNAME: admin
+      DEFAULT_ADMIN_PASSWORD: admin123
+      FRONTEND_URL: http://localhost:3000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - backend_uploads_v2:/app/uploads
+      - /app/node_modules
+    networks:
+      - stroika-network-v2
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend Service (existing)
+  frontend:
+    container_name: stroika-frontend-v2
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      REACT_APP_API_URL: http://localhost:8000/api
+      GENERATE_SOURCEMAP: false
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - stroika-network-v2
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  postgres_data_v2:
+    driver: local
+  backend_uploads_v2:
+    driver: local
+
+networks:
+  stroika-network-v2:
+    driver: bridge

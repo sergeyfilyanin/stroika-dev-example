@@ -1,0 +1,19 @@
+Stroika deployed!
+
+Domain: {{ .Values.global.domain }}
+
+Get the application URL:
+{{- if .Values.ingress.enabled }}
+  https://{{ .Values.global.domain }}
+{{- else }}
+  kubectl port-forward svc/{{ include "stroika.fullname" . }}-frontend 3000:3000 -n {{ .Release.Namespace }}
+  kubectl port-forward svc/{{ include "stroika.fullname" . }}-backend 8000:8000 -n {{ .Release.Namespace }}
+{{- end }}
+
+Init database schema:
+  kubectl create configmap {{ include "stroika.fullname" . }}-postgres-schema \
+    --from-file=schema.sql=backend/database/schema.sql \
+    -n {{ .Release.Namespace }}
+  kubectl rollout restart deployment/{{ include "stroika.fullname" . }}-postgres -n {{ .Release.Namespace }}
+
+
